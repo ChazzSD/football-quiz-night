@@ -55,8 +55,9 @@ function makeNet(code) {
     const ref = firebase.database().ref('rooms/' + code);
     return {
       live: true,
-      setState: s => ref.child('state').set(JSON.parse(JSON.stringify(s))),
-      onState: fn => ref.child('state').on('value', x => fn(x.val())),
+      /* stored as a JSON string: Firebase drops empty arrays and objects otherwise */
+      setState: s => ref.child('state').set(JSON.stringify(s)),
+      onState: fn => ref.child('state').on('value', x => { const v = x.val(); try { fn(typeof v === 'string' ? JSON.parse(v) : v); } catch (e) { console.error(e); } }),
       onInbox: fn => ref.child('inbox').on('child_added', x => { const m = x.val(); x.ref.remove(); fn(m); }),
       send: m => ref.child('inbox').push(m),
       register: t => ref.child('teams/' + t.id).set(t),
